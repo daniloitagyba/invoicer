@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  provider  String   @default("local")
+  confirmed Boolean  @default(false)
+  blocked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Media {
+  id                Int       @id @default(autoincrement())
+  name              String
+  alternativeText   String?
+  caption           String?
+  width             Int?
+  height            Int?
+  formats           Json?
+  hash              String
+  ext               String
+  mime              String
+  size              Float
+  url               String
+  previewUrl        String?
+  provider          String    @default("local")
+  provider_metadata Json?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  accounts          Account[]
+
+  @@map("media")
+}
+
+model Account {
+  id           Int       @id @default(autoincrement())
+  company_name String
+  owner_name   String
+  owner_email  String
+  country      String
+  address      String
+  phone        String
+  logoId       Int?
+  logo         Media?    @relation(fields: [logoId], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  invoices     Invoice[]
+  clients      Client[]
+
+  @@map("accounts")
+}
+
+model Client {
+  id          Int       @id @default(autoincrement())
+  name        String
+  owner_name  String
+  owner_email String
+  country     String
+  address     String
+  phone       String
+  accountId   Int?
+  account     Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime  @default(now())
+  invoices    Invoice[]
+
+  @@map("clients")
+}
+
+model Invoice {
+  id          Int      @id @default(autoincrement())
+  name        String
+  date        DateTime
+  discount    Float    @default(0)
+  tax         Float    @default(0)
+  custom_id   String
+  services    Json
+  subTotal    Float
+  total       Float
+  accountId   Int
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  clientId    Int
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  publishedAt DateTime @default(now())
+
+  @@map("invoices")
+}
